@@ -1,0 +1,11 @@
+[package]
+name = "cone-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hidapi.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true

@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package cone.v1;
+
+import "google/protobuf/timestamp.proto";
+
+service Cooling {
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+  rpc SetMode(SetModeRequest) returns (SetModeResponse);
+  rpc StreamEvents(StreamEventsRequest) returns (stream ControllerEvent);
+}
+
+message GetStatusRequest {}
+
+message GetStatusResponse {
+  ControllerState controller = 1;
+  FanMode mode = 2;
+  DeviceState device = 3;
+  google.protobuf.Timestamp started = 4;
+  optional CpuState cpu = 5;
+  optional GpuState gpu = 6;
+  optional ChassisState chassis = 7;
+  // Last successfully applied hardware duty, encoded as a percentage.
+  optional uint32 duty = 8;
+  // last reported error; only set when device state or controller state indicate a failure
+  optional ErrorDetail error = 9;
+}
+
+message SetModeRequest {
+  FanMode mode = 1;
+}
+
+message SetModeResponse {
+  FanMode mode = 1;
+  // Last successfully applied hardware duty, encoded as a percentage.
+  optional uint32 duty = 2;
+}
+
+message StreamEventsRequest {}
+
+message ControllerEvent {
+  uint64 sequence = 1;
+  ControllerState controller = 2;
+  FanMode mode = 3;
+  DeviceState device = 4;
+  google.protobuf.Timestamp observed = 5;
+  optional CpuState cpu = 6;
+  optional GpuState gpu = 7;
+  optional ChassisState chassis = 8;
+  // Last successfully applied hardware duty, encoded as a percentage.
+  optional uint32 duty = 9;
+  optional ErrorDetail error = 10;
+}
+
+message CpuState {
+  // coolant temperature (celsius)
+  double coolant = 1;
+  // pump rpm
+  uint32 pump = 2;
+}
+
+message GpuState {
+  // coolant temperature (celsius)
+  double coolant = 1;
+  // pump rpm
+  uint32 pump = 2;
+}
+
+message ChassisState {
+  // fan rpm
+  uint32 fan = 1;
+}
+
+message ErrorDetail {
+  string kind = 1;
+  string message = 2;
+  google.protobuf.Timestamp at = 3;
+}
+
+enum FanMode {
+  FAN_MODE_UNSPECIFIED = 0;
+  FAN_MODE_FIXED = 1;
+  FAN_MODE_ADAPTIVE = 2;
+}
+
+enum ControllerState {
+  CONTROLLER_STATE_UNSPECIFIED = 0;
+  CONTROLLER_STATE_STARTING = 1;
+  CONTROLLER_STATE_READY = 2;
+  CONTROLLER_STATE_DEGRADED = 3;
+  CONTROLLER_STATE_STOPPING = 4;
+  CONTROLLER_STATE_FAILED = 5;
+}
+
+enum DeviceState {
+  DEVICE_STATE_UNSPECIFIED = 0;
+  DEVICE_STATE_CONNECTED = 1;
+  DEVICE_STATE_DISCONNECTED = 2;
+  DEVICE_STATE_FAILED = 3;
+}
+

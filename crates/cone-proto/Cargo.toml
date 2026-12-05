@@ -1,0 +1,24 @@
+[package]
+name = "cone-proto"
+version.workspace = true
+edition.workspace = true
+
+[features]
+test-support = []
+
+[dependencies]
+pbjson.workspace = true
+pbjson-types.workspace = true
+prost.workspace = true
+libc.workspace = true
+serde.workspace = true
+tokio.workspace = true
+tonic.workspace = true
+tonic-prost.workspace = true
+
+[build-dependencies]
+pbjson-build.workspace = true
+tonic-prost-build.workspace = true
+
+[dev-dependencies]
+libc.workspace = true

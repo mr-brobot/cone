@@ -1,0 +1,23 @@
+[Unit]
+Description=Corsair ONE PRO AIO cooling controller
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/usr/bin/coned
+User=cone
+Group=cone
+RuntimeDirectory=cone
+RuntimeDirectoryMode=0750
+Restart=on-failure
+RestartSec=2s
+TimeoutStartSec=30s
+TimeoutStopSec=30s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

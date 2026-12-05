@@ -1,0 +1,7 @@
+target/
+evidence/*.pcap
+evidence/*.log
+__pycache__/
+*.pyc
+
+scratch/

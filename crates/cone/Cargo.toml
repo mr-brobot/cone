@@ -1,0 +1,20 @@
+[package]
+name = "cone"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+cone-proto = { path = "../cone-proto" }
+serde_json.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true
+tonic.workspace = true
+
+[dev-dependencies]
+async-stream.workspace = true
+cone-proto = { path = "../cone-proto", features = ["test-support"] }
+coned = { path = "../coned" }
+libc.workspace = true
+rstest.workspace = true

@@ -1,7 +1,9 @@
 # Corsair ONE Pro AIO Cooling Controller
 
 Native Linux control for the CORSAIR ONE PRO a200 AIO cooling controller (USB HID `1b1c:0c14`).
-This is an experimental hardware-control system.
+
+> [!WARNING]
+> This is an experimental system.
 
 ## Controller
 
@@ -24,7 +26,7 @@ make install
 ```
 
 > [!NOTE]
-> The script will prompt for `sudo` login to manage `udev` rules and the systemd unit.
+> The script will prompt for `sudo` login to configure the system service and access control.
 
 The script installs binaries, the systemd unit, and the udev rule.
 It also creates the `cone` system user and group that controls access to the controller and the `hidraw` device.

@@ -124,21 +124,26 @@ async fn main() -> anyhow::Result<()> {
                 server_shutdown.store(true, Ordering::Release);
             }),
     );
-    tokio::select! {
-        _ = &mut server => {},
-        _ = initial_ready.notified() => {},
-        _ = &mut ready => {},
-    }
-    let result = if shutdown_requested.load(Ordering::Acquire) {
-        Ok(())
-    } else {
-        tokio::select! {
-            result = server => result
-                .context("gRPC server task failed")
-                .and_then(|result| result.context("run gRPC server")),
-            result = ready => result
-                .context("readiness task failed")
-                .and_then(|result| result.context("maintain readiness notifications")),
+    let result = tokio::select! {
+        result = &mut server => result
+            .context("gRPC server task failed")
+            .and_then(|result| result.context("run gRPC server")),
+        result = &mut ready => result
+            .context("readiness task failed")
+            .and_then(|result| result.context("maintain readiness notifications")),
+        _ = initial_ready.notified() => {
+            if shutdown_requested.load(Ordering::Acquire) {
+                Ok(())
+            } else {
+                tokio::select! {
+                    result = server => result
+                        .context("gRPC server task failed")
+                        .and_then(|result| result.context("run gRPC server")),
+                    result = ready => result
+                        .context("readiness task failed")
+                        .and_then(|result| result.context("maintain readiness notifications")),
+                }
+            }
         }
     };
     notify(&[

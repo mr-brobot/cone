@@ -4,7 +4,7 @@ SHELL := nix-shell
 SOCKET := /tmp/cone.sock
 GROUP := $(shell id -gn)
 
-.PHONY: daemon status events build check test ci
+.PHONY: daemon status events build check test ci install
 
 daemon:
 	cargo run -p coned -- --socket $(SOCKET) --group $(GROUP)
@@ -25,3 +25,6 @@ test:
 	cargo test
 
 ci: build check test
+
+install:
+	./scripts/install.sh

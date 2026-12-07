@@ -1,2 +1,0 @@
-# Corsair ONE Pro a200 AIO cooling controller.
-ACTION=="add|change", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="0c14", GROUP="cone", MODE="0660"

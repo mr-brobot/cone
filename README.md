@@ -15,30 +15,29 @@ cone apply --mode adaptive [--json]  # adaptive watchdog control
 cone apply --mode fixed [--json]     # write fixed 40% once, then no routine writes
 ```
 
-### Installation
+## Installation
 
-The supplied files are templates until validated on the target host:
+Run the install script from repository root:
 
 ```sh
-sudo groupadd --system cone
-sudo useradd --system --gid cone --home-dir /nonexistent --shell /usr/sbin/nologin cone
-sudo usermod -aG cone "$USER"       # log out/in or start a new login session
-sudo install -Dm755 target/release/coned /usr/bin/coned
-sudo install -Dm755 target/release/cone /usr/bin/cone
-sudo install -Dm644 packaging/systemd/cone.service /etc/systemd/system/cone.service
-sudo install -Dm644 packaging/udev/70-cone.rules /etc/udev/rules.d/70-cone.rules
-sudo udevadm control --reload-rules
-sudo udevadm trigger --subsystem-match=hidraw --action=change
-sudo systemctl daemon-reload
-sudo systemctl enable --now cone.service
+make install
 ```
 
-Check `systemctl status cone` and `journalctl -u cone` before relying on cooling.
-The udev rule grants only the `cone` group access to the matching `hidraw` device.
-Root and users with `cone` as an effective or supplementary group can use the API;
-reconnect the CLI after group changes.
-The service runs without a systemd watchdog initially:
-blindly sending keepalives would not demonstrate healthy HID control.
+> [!NOTE]
+> The script will prompt for `sudo` login to manage `udev` rules and the systemd unit.
 
-For a different installation prefix, adjust `ExecStart=` and install paths accordingly.
-Do not add `PrivateDevices=yes`, which would hide the controller.
+The script installs binaries, the systemd unit, and the udev rule.
+It also creates the `cone` system user and group that controls access to the controller and the `hidraw` device.
+To grant your user access to the control API:
+
+```sh
+sudo usermod -aG cone "$USER"
+exec su - "$USER" # re-login for current terminal session to apply updated group membership
+```
+
+Monitor the service using `systemctl` and `journalctl`:
+
+```sh
+systemctl status cone
+journalctl --unit cone --boot
+```

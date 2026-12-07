@@ -17,13 +17,16 @@ use coned::{
     service::CoolingService,
     worker::{Publisher, spawn_real},
 };
+#[cfg(feature = "systemd")]
 use sd_notify::NotifyState;
 use tokio::{
     signal::unix::{SignalKind, signal},
     time::timeout,
 };
 use tonic::transport::Server;
-use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
+use tracing_subscriber::EnvFilter;
+#[cfg(feature = "systemd")]
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -32,8 +35,6 @@ const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
 struct Args {
     #[arg(long, default_value = "/run/cone/control.sock")]
     socket: PathBuf,
-    #[arg(long, default_value_t = 2)]
-    interval: u64,
     #[arg(long, default_value = "cone")]
     group: String,
 }
@@ -54,16 +55,16 @@ impl Drop for SocketGuard {
 async fn main() -> anyhow::Result<()> {
     init_logging()?;
     let args = Args::parse();
-    if !(1..=5).contains(&args.interval) {
-        anyhow::bail!("--interval must be between one and five seconds");
-    }
+
+    #[cfg(feature = "systemd")]
     notify(&[NotifyState::Status("starting cooling controller")]);
+
     let listener = bind_socket(&args.socket).context("bind control socket")?;
     let _socket = SocketGuard(args.socket.clone());
     let control_group = args.group.clone();
     let (publisher, _) = Publisher::new(std::time::SystemTime::now());
     let (mut worker, worker_thread) =
-        spawn_real(Duration::from_secs(args.interval), publisher).context("start HID worker")?;
+        spawn_real(Duration::from_secs(2), publisher).context("start HID worker")?;
 
     let incoming = async_stream::stream! {
         loop {
@@ -93,14 +94,21 @@ async fn main() -> anyhow::Result<()> {
             if snapshot.state == ControllerState::Failed {
                 anyhow::bail!("cooling controller initialization failed");
             }
+
+            #[cfg(feature = "systemd")]
             let status = match snapshot.state {
                 ControllerState::Ready => "cooling controller is ready",
                 ControllerState::Degraded => "cooling control is degraded",
                 _ => "initializing cooling controller",
             };
+
+            #[cfg(feature = "systemd")]
             notify(&[NotifyState::Status(status)]);
+
             if snapshot.sequence > 0 && !ready {
+                #[cfg(feature = "systemd")]
                 notify(&[NotifyState::Ready]);
+
                 tracing::info!(socket = %socket_path.display(), "daemon ready");
                 readiness.notify_waiters();
                 ready = true;
@@ -146,9 +154,11 @@ async fn main() -> anyhow::Result<()> {
             }
         }
     };
+
+    #[cfg(feature = "systemd")]
     notify(&[
         NotifyState::Stopping,
-        NotifyState::Status("restoring fixed 40 percent duty"),
+        NotifyState::Status("restoring fixed duty"),
     ]);
     tracing::info!("shutting down cooling controller");
     match timeout(SHUTDOWN_TIMEOUT, worker.shutdown()).await {
@@ -170,26 +180,31 @@ async fn main() -> anyhow::Result<()> {
     result
 }
 
+#[cfg(feature = "systemd")]
 fn notify(states: &[NotifyState<'_>]) {
     if let Err(error) = sd_notify::notify(states) {
         tracing::warn!(%error, "unable to notify systemd");
     }
 }
 
+#[cfg(feature = "systemd")]
 fn init_logging() -> anyhow::Result<()> {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
-    if let Ok(journald) = tracing_journald::layer() {
-        tracing_subscriber::registry()
-            .with(filter)
-            .with(journald)
-            .try_init()
-            .map_err(|error| anyhow::anyhow!(error.to_string()))?;
-    } else {
-        tracing_subscriber::fmt()
-            .with_env_filter(filter)
-            .with_writer(std::io::stderr)
-            .try_init()
-            .map_err(|error| anyhow::anyhow!(error.to_string()))?;
-    }
-    Ok(())
+    let journald = tracing_journald::layer()?;
+
+    tracing_subscriber::registry()
+        .with(filter)
+        .with(journald)
+        .try_init()
+        .map_err(|error| anyhow::anyhow!(error.to_string()))
+}
+
+#[cfg(not(feature = "systemd"))]
+fn init_logging() -> anyhow::Result<()> {
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_writer(std::io::stderr)
+        .try_init()
+        .map_err(|error| anyhow::anyhow!(error.to_string()))
 }

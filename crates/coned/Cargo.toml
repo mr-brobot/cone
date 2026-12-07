@@ -3,6 +3,9 @@ name = "coned"
 version.workspace = true
 edition.workspace = true
 
+[features]
+systemd = [ "dep:tracing-journald", "dep:sd-notify" ]
+
 [dependencies]
 anyhow.workspace = true
 async-stream.workspace = true
@@ -10,10 +13,10 @@ clap.workspace = true
 cone-core = { path = "../cone-core" }
 cone-proto = { path = "../cone-proto" }
 hidapi.workspace = true
-sd-notify.workspace = true
+sd-notify = { workspace = true, optional = true }
 tokio.workspace = true
 tracing.workspace = true
-tracing-journald.workspace = true
+tracing-journald = { workspace = true, optional = true }
 tracing-subscriber.workspace = true
 tokio-stream.workspace = true
 tonic.workspace = true
@@ -25,3 +28,4 @@ cone-proto = { path = "../cone-proto", features = ["test-support"] }
 tokio.workspace = true
 tokio-stream.workspace = true
 tonic.workspace = true
+

@@ -16,7 +16,8 @@ if [[ ! -f Cargo.toml || ! -f packaging/systemd/cone.service ]]; then
     exit 1
 fi
 
-cargo build --locked --release --package cone --package coned
+cargo build --locked --release --package cone
+cargo build --locked --release --package coned --features systemd
 
 sudo getent group cone >/dev/null || sudo groupadd --system cone
 if ! sudo getent passwd cone >/dev/null; then

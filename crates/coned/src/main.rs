@@ -60,6 +60,7 @@ async fn main() -> anyhow::Result<()> {
     notify(&[NotifyState::Status("starting cooling controller")]);
 
     let listener = bind_socket(&args.socket).context("bind control socket")?;
+
     let _socket = SocketGuard(args.socket.clone());
     let control_group = args.group.clone();
     let (publisher, _) = Publisher::new(std::time::SystemTime::now());

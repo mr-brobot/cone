@@ -1,7 +1,7 @@
 use std::sync::mpsc;
 
 use cone_proto::{
-    transport::{AuthenticatedUnixStream, PeerIdentity, bind_socket, connect},
+    transport::{AuthenticatedUnixStream, PeerIdentity, bind_socket},
     v1::{
         FanMode, GetStatusRequest, SetModeRequest, StreamEventsRequest,
         cooling_client::CoolingClient, cooling_server::CoolingServer,
@@ -11,6 +11,26 @@ use coned::{
     service::CoolingService,
     worker::{Command, Publisher},
 };
+
+use tokio_stream::StreamExt;
+use tonic::transport::Server;
+
+use std::{error::Error, path::Path, time::Duration};
+
+use tonic::transport::{Channel, Endpoint};
+
+async fn connect(path: &Path) -> Result<Channel, Box<dyn Error + Send + Sync>> {
+    let path = path.to_str().ok_or("Unix socket path is not valid UTF-8")?;
+    let endpoint = format!("unix://{path}");
+    let timeout = Duration::from_secs(3);
+
+    Endpoint::from_shared(endpoint)?
+        .connect_timeout(timeout)
+        .connect()
+        .await
+        .map_err(Into::into)
+}
+
 fn test_stream(stream: tokio::net::UnixStream) -> std::io::Result<AuthenticatedUnixStream> {
     let group_name = unsafe {
         let user = libc::getpwuid(libc::geteuid());
@@ -19,9 +39,6 @@ fn test_stream(stream: tokio::net::UnixStream) -> std::io::Result<AuthenticatedU
     };
     AuthenticatedUnixStream::with_control_group(stream, &group_name)
 }
-
-use tokio_stream::StreamExt;
-use tonic::transport::Server;
 
 #[tokio::test]
 async fn streams_latest_and_subsequent_snapshots_without_device_io() {

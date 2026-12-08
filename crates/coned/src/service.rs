@@ -1,17 +1,20 @@
 use std::pin::Pin;
 
 use cone_proto::{
-    transport::{DEFAULT_REQUEST_TIMEOUT, MODE_REQUEST_TIMEOUT, authorize},
+    transport::authorize,
     v1::{
         ControllerEvent, FanMode, GetStatusRequest, GetStatusResponse, SetModeRequest,
         SetModeResponse, StreamEventsRequest, cooling_server::Cooling,
     },
 };
+use std::time::Duration;
 use tokio::{sync::broadcast, time::timeout};
 use tokio_stream::Stream;
 use tonic::{Request, Response, Status};
 
 use crate::worker::{WorkerError, WorkerHandle};
+
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[derive(Clone)]
 pub struct CoolingService {
@@ -43,7 +46,7 @@ impl Cooling for CoolingService {
         request: Request<GetStatusRequest>,
     ) -> Result<Response<GetStatusResponse>, Status> {
         authorize(&request)?;
-        timeout(DEFAULT_REQUEST_TIMEOUT, async {
+        timeout(REQUEST_TIMEOUT, async {
             Ok(Response::new(self.worker.snapshot().status()))
         })
         .await
@@ -60,7 +63,7 @@ impl Cooling for CoolingService {
         if mode == FanMode::Unspecified {
             return Err(Status::invalid_argument("fan mode is required"));
         }
-        let snapshot = timeout(MODE_REQUEST_TIMEOUT, self.worker.set_mode(mode))
+        let snapshot = timeout(REQUEST_TIMEOUT, self.worker.set_mode(mode))
             .await
             .map_err(|_| Status::deadline_exceeded("mode transition timed out"))?
             .map_err(map_worker_error)?;

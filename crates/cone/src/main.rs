@@ -1,18 +1,20 @@
 use anyhow::Context;
 use clap::{Parser, Subcommand};
-use cone_proto::{
-    transport::{DEFAULT_REQUEST_TIMEOUT, MODE_REQUEST_TIMEOUT, connect},
-    v1::{
-        FanMode, GetStatusRequest, SetModeRequest, StreamEventsRequest,
-        cooling_client::CoolingClient,
-    },
-};
+use std::error::Error;
 use std::future::Future;
-use std::{path::PathBuf, process::ExitCode, time::Duration};
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::time::Duration;
 use tokio_stream::StreamExt;
-use tonic::{Request, transport::Channel};
+use tonic::Request;
+use tonic::transport::{Channel, Endpoint};
+
+use cone_proto::v1::cooling_client::CoolingClient;
+use cone_proto::v1::{FanMode, GetStatusRequest, SetModeRequest, StreamEventsRequest};
 
 const DEFAULT_SOCKET: &str = "/run/cone/control.sock";
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Parser)]
 #[command(about = "Inspect and control the Cone cooling daemon")]
@@ -80,6 +82,17 @@ async fn main() -> ExitCode {
     }
 }
 
+async fn connect(path: &Path) -> Result<Channel, Box<dyn Error + Send + Sync>> {
+    let path = path.to_str().ok_or("Unix socket path is not valid UTF-8")?;
+    let uri = format!("unix://{path}");
+
+    Endpoint::from_shared(uri)?
+        .connect_timeout(CONNECT_TIMEOUT)
+        .connect()
+        .await
+        .map_err(Into::into)
+}
+
 async fn execute(args: Args) -> anyhow::Result<()> {
     let channel = connect(&args.socket)
         .await
@@ -91,7 +104,7 @@ async fn execute(args: Args) -> anyhow::Result<()> {
             let response = unary(
                 client.clone(),
                 GetStatusRequest {},
-                DEFAULT_REQUEST_TIMEOUT,
+                REQUEST_TIMEOUT,
                 |mut client, request| async move { client.get_status(request).await },
             )
             .await?
@@ -129,7 +142,7 @@ async fn set_mode(client: CoolingClient<Channel>, args: ApplyArgs) -> anyhow::Re
         SetModeRequest {
             mode: FanMode::from(args.mode).into(),
         },
-        MODE_REQUEST_TIMEOUT,
+        REQUEST_TIMEOUT,
         |mut client, request| async move { client.set_mode(request).await },
     )
     .await?

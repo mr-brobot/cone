@@ -2,10 +2,10 @@ use std::{sync::mpsc, time::SystemTime};
 
 use cone_proto::{
     transport::{AuthenticatedUnixStream, PeerIdentity, bind_socket},
-    v1::cooling_server::CoolingServer,
+    v1::controller_server::ControllerServer,
 };
 use coned::{
-    service::CoolingService,
+    service::ControllerService,
     worker::{Command, Publisher},
 };
 fn test_group() -> String {
@@ -40,9 +40,10 @@ async fn status_json_uses_versioned_protobuf_schema() {
             yield Ok::<_, std::io::Error>(stream);
         }
     };
+    let service = ControllerService::new(handle);
     let server = tokio::spawn(
         Server::builder()
-            .add_service(CoolingServer::new(CoolingService::new(handle)))
+            .add_service(ControllerServer::new(service))
             .serve_with_incoming(incoming),
     );
     let output = tokio::process::Command::new(env!("CARGO_BIN_EXE_cone"))

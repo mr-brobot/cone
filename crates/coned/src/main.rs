@@ -11,10 +11,10 @@ use anyhow::Context;
 use clap::Parser;
 use cone_proto::{
     transport::{AuthenticatedUnixStream, bind_socket},
-    v1::{ControllerState, cooling_server::CoolingServer},
+    v1::{ControllerState, controller_server::ControllerServer},
 };
 use coned::{
-    service::CoolingService,
+    service::ControllerService,
     worker::{Publisher, spawn_real},
 };
 #[cfg(feature = "systemd")]
@@ -122,9 +122,10 @@ async fn main() -> anyhow::Result<()> {
 
     let shutdown_requested = Arc::new(AtomicBool::new(false));
     let server_shutdown = shutdown_requested.clone();
+    let service = ControllerService::new(worker.clone());
     let mut server = tokio::spawn(
         Server::builder()
-            .add_service(CoolingServer::new(CoolingService::new(worker.clone())))
+            .add_service(ControllerServer::new(service))
             .serve_with_incoming_shutdown(incoming, async move {
                 tokio::select! {
                     _ = terminate.recv() => {},

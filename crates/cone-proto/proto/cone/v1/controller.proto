@@ -4,7 +4,7 @@ package cone.v1;
 
 import "google/protobuf/timestamp.proto";
 
-service Cooling {
+service Controller {
   rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
   rpc SetMode(SetModeRequest) returns (SetModeResponse);
   rpc StreamEvents(StreamEventsRequest) returns (stream ControllerEvent);

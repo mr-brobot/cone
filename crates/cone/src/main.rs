@@ -9,7 +9,7 @@ use tokio_stream::StreamExt;
 use tonic::Request;
 use tonic::transport::{Channel, Endpoint};
 
-use cone_proto::v1::cooling_client::CoolingClient;
+use cone_proto::v1::controller_client::ControllerClient;
 use cone_proto::v1::{FanMode, GetStatusRequest, SetModeRequest, StreamEventsRequest};
 
 const DEFAULT_SOCKET: &str = "/run/cone/control.sock";
@@ -98,7 +98,9 @@ async fn execute(args: Args) -> anyhow::Result<()> {
         .await
         .map_err(|error| anyhow::anyhow!(error))
         .with_context(|| format!("connect to {}", args.socket.display()))?;
-    let client = CoolingClient::new(channel);
+
+    let client = ControllerClient::new(channel);
+
     match args.command {
         Command::Status(args) => {
             let response = unary(
@@ -122,13 +124,13 @@ async fn execute(args: Args) -> anyhow::Result<()> {
 }
 
 async fn unary<T, R, F, Fut>(
-    client: CoolingClient<Channel>,
+    client: ControllerClient<Channel>,
     message: T,
     duration: Duration,
     call: F,
 ) -> Result<tonic::Response<R>, tonic::Status>
 where
-    F: FnOnce(CoolingClient<Channel>, Request<T>) -> Fut,
+    F: FnOnce(ControllerClient<Channel>, Request<T>) -> Fut,
     Fut: Future<Output = Result<tonic::Response<R>, tonic::Status>>,
 {
     let mut request = Request::new(message);
@@ -136,7 +138,7 @@ where
     call(client, request).await
 }
 
-async fn set_mode(client: CoolingClient<Channel>, args: ApplyArgs) -> anyhow::Result<()> {
+async fn set_mode(client: ControllerClient<Channel>, args: ApplyArgs) -> anyhow::Result<()> {
     let response = unary(
         client,
         SetModeRequest {
@@ -158,7 +160,7 @@ async fn set_mode(client: CoolingClient<Channel>, args: ApplyArgs) -> anyhow::Re
     Ok(())
 }
 
-async fn events(mut client: CoolingClient<Channel>, output: StreamArgs) -> anyhow::Result<()> {
+async fn events(mut client: ControllerClient<Channel>, output: StreamArgs) -> anyhow::Result<()> {
     let mut stream = client
         .stream_events(StreamEventsRequest {})
         .await?

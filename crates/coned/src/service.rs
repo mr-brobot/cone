@@ -4,7 +4,7 @@ use cone_proto::{
     transport::authorize,
     v1::{
         ControllerEvent, FanMode, GetStatusRequest, GetStatusResponse, SetModeRequest,
-        SetModeResponse, StreamEventsRequest, cooling_server::Cooling,
+        SetModeResponse, StreamEventsRequest, controller_server::Controller,
     },
 };
 use std::time::Duration;
@@ -17,11 +17,11 @@ use crate::worker::{WorkerError, WorkerHandle};
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[derive(Clone)]
-pub struct CoolingService {
+pub struct ControllerService {
     worker: WorkerHandle,
 }
 
-impl CoolingService {
+impl ControllerService {
     pub fn new(worker: WorkerHandle) -> Self {
         Self { worker }
     }
@@ -37,7 +37,7 @@ fn map_worker_error(error: WorkerError) -> Status {
 }
 
 #[tonic::async_trait]
-impl Cooling for CoolingService {
+impl Controller for ControllerService {
     type StreamEventsStream =
         Pin<Box<dyn Stream<Item = Result<ControllerEvent, Status>> + Send + 'static>>;
 

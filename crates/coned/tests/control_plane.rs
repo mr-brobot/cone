@@ -4,11 +4,11 @@ use cone_proto::{
     transport::{AuthenticatedUnixStream, PeerIdentity, bind_socket},
     v1::{
         FanMode, GetStatusRequest, SetModeRequest, StreamEventsRequest,
-        cooling_client::CoolingClient, cooling_server::CoolingServer,
+        controller_client::ControllerClient, controller_server::ControllerServer,
     },
 };
 use coned::{
-    service::CoolingService,
+    service::ControllerService,
     worker::{Command, Publisher},
 };
 
@@ -54,9 +54,10 @@ async fn streams_latest_and_subsequent_snapshots_without_device_io() {
             yield Ok::<_, std::io::Error>(stream);
         }
     };
+    let service = ControllerService::new(handle.clone());
     let server = tokio::spawn(
         Server::builder()
-            .add_service(CoolingServer::new(CoolingService::new(handle.clone())))
+            .add_service(ControllerServer::new(service))
             .serve_with_incoming(incoming),
     );
 
@@ -64,7 +65,7 @@ async fn streams_latest_and_subsequent_snapshots_without_device_io() {
     snapshot.sequence = 1;
     snapshot.observed_at = Some(std::time::SystemTime::now());
     publisher.publish_observation(snapshot);
-    let mut client = CoolingClient::new(connect(&path).await.unwrap());
+    let mut client = ControllerClient::new(connect(&path).await.unwrap());
     let mut first = client
         .stream_events(StreamEventsRequest {})
         .await

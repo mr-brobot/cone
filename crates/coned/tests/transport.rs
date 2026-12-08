@@ -13,8 +13,8 @@ use cone_proto::{
     v1::{
         ControllerEvent, ControllerState, DeviceState, FanMode, GetStatusRequest,
         GetStatusResponse, SetModeRequest, SetModeResponse, StreamEventsRequest,
-        cooling_client::CoolingClient,
-        cooling_server::{Cooling, CoolingServer},
+        controller_client::ControllerClient,
+        controller_server::{Controller, ControllerServer},
     },
 };
 
@@ -101,7 +101,7 @@ impl tokio::io::AsyncWrite for Incoming {
 struct TransportService;
 
 #[tonic::async_trait]
-impl Cooling for TransportService {
+impl Controller for TransportService {
     type StreamEventsStream =
         Pin<Box<dyn Stream<Item = Result<ControllerEvent, Status>> + Send + 'static>>;
 
@@ -169,12 +169,12 @@ async fn serves_versioned_api_over_authenticated_unix_socket() {
     };
     let server = tokio::spawn(
         Server::builder()
-            .add_service(CoolingServer::new(TransportService))
+            .add_service(ControllerServer::new(TransportService))
             .serve_with_incoming(incoming),
     );
 
     let channel = connect(&path).await.unwrap();
-    let mut client = CoolingClient::new(channel);
+    let mut client = ControllerClient::new(channel);
     let status = client
         .get_status(GetStatusRequest {})
         .await
@@ -218,10 +218,10 @@ async fn denies_unauthorized_peer_on_real_rpc() {
     };
     let server = tokio::spawn(
         Server::builder()
-            .add_service(CoolingServer::new(TransportService))
+            .add_service(ControllerServer::new(TransportService))
             .serve_with_incoming(incoming),
     );
-    let mut client = CoolingClient::new(connect(&path).await.unwrap());
+    let mut client = ControllerClient::new(connect(&path).await.unwrap());
     let error = client.get_status(GetStatusRequest {}).await.unwrap_err();
     assert_eq!(error.code(), tonic::Code::PermissionDenied);
     server.abort();

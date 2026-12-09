@@ -10,11 +10,11 @@ Native Linux control for the CORSAIR ONE PRO a200 AIO cooling controller (USB HI
 The controller runs as a daemon and is accessible via the `cone` CLI.
 
 ```sh
-cone status [--json]
-cone events [--json]                 # latest event
-cone events --watch [--json]         # stream events
-cone apply --mode adaptive [--json]  # adaptive watchdog control
-cone apply --mode fixed [--json]     # write fixed 40% once, then no routine writes
+cone status [--format text|json]
+cone events [--format text|json]                 # latest event
+cone events --watch [--format text|json]         # stream events
+cone apply --mode adaptive [--format text|json]  # adaptive watchdog control
+cone apply --mode fixed [--format text|json]     # write fixed 40% once, then no routine writes
 ```
 
 ## Installation

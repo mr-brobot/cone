@@ -1,4 +1,5 @@
 use std::{sync::mpsc, time::SystemTime};
+use tonic::transport::Server;
 
 use cone_proto::{
     transport::{AuthenticatedUnixStream, PeerIdentity, bind_socket},
@@ -8,6 +9,7 @@ use coned::{
     service::ControllerService,
     worker::{Command, Publisher},
 };
+
 fn test_group() -> String {
     unsafe {
         let user = libc::getpwuid(libc::geteuid());
@@ -18,17 +20,17 @@ fn test_group() -> String {
     }
 }
 
-use tonic::transport::Server;
-
 #[tokio::test]
 async fn status_json_uses_versioned_protobuf_schema() {
     let (mut publisher, _) = Publisher::new(SystemTime::UNIX_EPOCH);
     let (commands, _receiver) = mpsc::channel::<Command>();
     let handle = publisher.handle(commands);
+
     let mut snapshot = publisher.current();
     snapshot.sequence = 7;
     snapshot.observed_at = Some(SystemTime::UNIX_EPOCH);
     publisher.update(snapshot);
+
     let path = std::env::temp_dir().join(format!("cone-cli-{}.sock", std::process::id()));
     let listener = bind_socket(&path).unwrap();
     let incoming = async_stream::stream! {
@@ -49,7 +51,7 @@ async fn status_json_uses_versioned_protobuf_schema() {
     let output = tokio::process::Command::new(env!("CARGO_BIN_EXE_cone"))
         .arg("--socket")
         .arg(&path)
-        .args(["status", "--json"])
+        .args(["status", "--format", "json"])
         .output()
         .await
         .unwrap();

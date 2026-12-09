@@ -1,0 +1,11 @@
+---
+source: crates/cone/src/format.rs
+expression: event_text(&response)
+---
+applied duty: 40%
+chassis fan: 1000 RPM
+cpu coolant: 40.25 C
+cpu pump: 2000 RPM
+gpu coolant: 35.50 C
+gpu pump: 2100 RPM
+error: device: recovered

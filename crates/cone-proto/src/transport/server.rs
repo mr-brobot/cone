@@ -107,11 +107,13 @@ impl AuthenticatedUnixStream {
 
     #[cfg(any(test, feature = "test-support"))]
     #[doc(hidden)]
-    pub fn with_peer_for_test(mut self, peer: PeerIdentity) -> Self {
-        self.peer = peer;
-        self.control_group = 0;
-        self.supplementary_groups.clear();
-        self
+    pub fn with_peer_for_test(inner: UnixStream, peer: PeerIdentity) -> Self {
+        Self {
+            inner,
+            peer,
+            control_group: 0,
+            supplementary_groups: Vec::new(),
+        }
     }
 }
 
@@ -192,6 +194,12 @@ pub fn bind_socket(path: &Path) -> io::Result<tokio::net::UnixListener> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rejects_missing_credentials() {
+        let error = authorize(&Request::new(())).unwrap_err();
+        assert_eq!(error.code(), tonic::Code::Unauthenticated);
+    }
 
     #[test]
     fn permits_root_or_cone_group() {

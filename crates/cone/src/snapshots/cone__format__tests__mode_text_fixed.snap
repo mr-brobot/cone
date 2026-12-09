@@ -1,0 +1,6 @@
+---
+source: crates/cone/src/format.rs
+expression: mode_text(&response)
+---
+mode: Fixed
+hardware: Fixed 40%

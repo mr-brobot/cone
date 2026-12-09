@@ -14,8 +14,9 @@ tokio-stream.workspace = true
 tonic.workspace = true
 
 [dev-dependencies]
-async-stream.workspace = true
-cone-proto = { path = "../cone-proto", features = ["test-support"] }
+cone-core = { path = "../cone-core" }
+cone-test = { path = "../cone-test" }
 coned = { path = "../coned" }
-libc.workspace = true
+insta.workspace = true
 rstest.workspace = true
+tokio-stream.workspace = true

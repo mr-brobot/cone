@@ -1,0 +1,8 @@
+---
+source: crates/cone/src/format.rs
+expression: "status_text(&GetStatusResponse::default(), SystemTime::UNIX_EPOCH)"
+---
+controller: Unspecified
+mode: Unspecified
+device: Unspecified
+uptime: unknown

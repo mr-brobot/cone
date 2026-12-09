@@ -1,0 +1,21 @@
+[package]
+name = "cone-test"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+async-stream.workspace = true
+coned = { path = "../coned" }
+cone-proto = { path = "../cone-proto", features = ["test-support"] }
+tempfile.workspace = true
+tokio.workspace = true
+tonic.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+anyhow.workspace = true
+cone = { path = "../cone" }
+cone-core = { path = "../cone-core" }
+tokio-stream.workspace = true
+tracing-subscriber.workspace = true

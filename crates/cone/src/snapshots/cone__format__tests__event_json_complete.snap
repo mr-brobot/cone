@@ -1,0 +1,5 @@
+---
+source: crates/cone/src/format.rs
+expression: "event(&response, OutputFormat::Json).unwrap()"
+---
+{"sequence":"7","controller":"CONTROLLER_STATE_READY","mode":"FAN_MODE_ADAPTIVE","device":"DEVICE_STATE_CONNECTED","observed":"1970-01-01T00:00:03.500+00:00","cpu":{"coolant":40.25,"pump":2000},"gpu":{"coolant":35.5,"pump":2100},"chassis":{"fan":1000},"duty":40,"error":{"kind":"device","message":"recovered","at":"1970-01-01T00:00:02+00:00"}}

@@ -1,0 +1,5 @@
+---
+source: crates/cone/src/format.rs
+expression: "mode(&response, OutputFormat::Json).unwrap()"
+---
+{"mode":"FAN_MODE_FIXED","duty":40}

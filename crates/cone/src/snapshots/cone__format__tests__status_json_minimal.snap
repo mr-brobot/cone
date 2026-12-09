@@ -1,0 +1,5 @@
+---
+source: crates/cone/src/format.rs
+expression: "status(&GetStatusResponse::default(), OutputFormat::Json).unwrap()"
+---
+{}

@@ -1,0 +1,15 @@
+---
+source: crates/cone/src/format.rs
+expression: "status_text(&response, SystemTime::UNIX_EPOCH + Duration::from_millis(3_500),)"
+---
+controller: Ready
+mode: Adaptive
+device: Connected
+applied duty: 40%
+error: device: recovered
+chassis fan: 1000 RPM
+cpu coolant: 40.25 C
+cpu pump: 2000 RPM
+gpu coolant: 35.50 C
+gpu pump: 2100 RPM
+uptime: 2.3s
